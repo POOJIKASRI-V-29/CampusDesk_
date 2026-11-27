@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-joineazy}
+      POSTGRES_USER: ${POSTGRES_USER:-joineazy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in root .env}
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-joineazy} -d ${POSTGRES_DB:-joineazy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-joineazy}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-joineazy}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in root .env}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
+    ports: ["4002:4000"]
+    depends_on:
+      db: {condition: service_healthy}
+  frontend:
+        build:
+          context: ./frontend
+          args:
+            VITE_API_URL: "${VITE_API_URL:-http://localhost:4002/api}"
+        ports: ["5173:80"]
+        depends_on: [backend]
+volumes:
+  postgres_data:
