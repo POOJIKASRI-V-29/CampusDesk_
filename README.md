@@ -150,3 +150,4 @@ The existing CampusDesk visual identity is retained: navy `#142D4E`, steel blue 
 ## Current deployment note
 
 The previously shared Cloudflare Workers URL is the frontend deployment. This repository does not by itself prove that a persistent public backend/database is currently connected. Verify the live API and CORS configuration before describing the demo as fully integrated.
+# CampusDesk_
